@@ -6,6 +6,9 @@ import logging
 from urllib.parse import urlparse
 
 import requests
+
+# OpenAI-Compatible Pricing: local usage hooks added by tools/refresh.py.
+from models import metering
 import tiktoken
 
 from typing import Any, List, Literal
@@ -312,7 +315,7 @@ class OpenAITextEmbeddingModel(OAICompatEmbeddingModel):
 
         response.raise_for_status()
 
-        return response.json()
+        return metering.embedding_response(response.json(), credentials)
 
     def _embed_multimodal_via_input_array(
         self,
@@ -464,7 +467,7 @@ class OpenAITextEmbeddingModel(OAICompatEmbeddingModel):
                 )
 
             batched_embeddings.append(response.data[0].embedding)
-            usage = response.model_dump().get("usage") or {}
+            usage = metering.embedding_response(response.model_dump(), credentials).get("usage") or {}
             tokens = usage.get("prompt_tokens") or usage.get("total_tokens") or 0
             used_tokens += tokens
             total_price += usage.get("total_price", 0.0)

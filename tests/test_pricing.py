@@ -43,8 +43,9 @@ def test_registration(registration):
     assert factory.models[ModelType.LLM].__name__ == "PricedLargeLanguageModel"
     assert issubclass(factory.models[ModelType.LLM], OpenAILargeLanguageModel)
     forms = config.model_credential_schema.credential_form_schemas
-    assert [f.variable for f in forms[-2:]] == [INPUT, OUTPUT]
-    assert all(not f.required for f in forms[-2:])
+    prices = [f for f in forms if f.variable in (INPUT, OUTPUT)]
+    assert [f.variable for f in prices] == [INPUT, OUTPUT]
+    assert all(not f.required for f in prices)
 
 
 @pytest.mark.parametrize("a,b", [(None, None), ("", ""), ("  ", None)])

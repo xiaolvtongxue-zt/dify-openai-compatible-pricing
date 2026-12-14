@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import yaml
-from refresh import PROVIDER, ROOT, RUNTIME, require, schema
+from refresh import ADAPTER, OTHER_ADAPTERS, PRICE_FIELDS, PROVIDER, ROOT, RUNTIME, require, schema
 
 EXPECTED = RUNTIME | {
     "manifest.yaml",
@@ -17,7 +17,9 @@ EXPECTED = RUNTIME | {
     "NOTICE",
     "_assets/icon.svg",
     "models/pricing.py",
-    "models/llm/priced_llm.py",
+    "models/metering.py",
+    ADAPTER,
+    OTHER_ADAPTERS,
     PROVIDER,
     ".difyignore",
 }
@@ -43,15 +45,17 @@ def check(path):
         require(meta["name"] == provider["provider"] == "openai_compatible_pricing", "Unexpected provider")
         extra = provider["extra"]["python"]
         require(extra["provider_source"] in names and set(extra["model_sources"]) <= names, "Missing model")
-        prices = schema(provider)[-2:]
-        require(
-            [f["variable"] for f in prices] == ["input_price_per_1m", "output_price_per_1m"],
-            "Unexpected pricing fields",
-        )
+        require(extra["model_sources"] == [ADAPTER, OTHER_ADAPTERS], "Pricing adapters are missing")
+        require(set(provider["supported_model_types"]) == set(PRICE_FIELDS), "Model types changed")
+        expected = {key: kind for kind, keys in PRICE_FIELDS.items() for key in keys}
+        prices = [f for f in schema(provider) if f["variable"] in expected]
+        require(sorted(f["variable"] for f in prices) == sorted(expected), "Check price fields")
         for field in prices:
+            kind = expected[field["variable"]]
             require(
-                not field["required"] and field["show_on"] == [{"variable": "__model_type", "value": "llm"}],
-                "Prices must be optional and visible only on LLMs",
+                not field["required"] and field["type"] == "text-input"
+                and field["show_on"] == [{"variable": "__model_type", "value": kind}],
+                f"Price fields must be optional and scoped to {kind}",
             )
     print(f"Verified {len(names)} files for {meta['name']} {meta['version']}.")
 

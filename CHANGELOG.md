@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-14
+
+- Add optional rates for all four additional model types and retain existing LLM settings.
+- Use native embedding usage for ordinary and multimodal batches. Count reported tokens once and replace endpoint amounts when a local rate is set.
+- Meter reranking by tokens or successful requests, transcription by audio minutes or input and output tokens, and synthesis by input characters. These three SDK results lack usage fields. Costs go to plugin logs.
+- Report missing usage, reject conflicting rates and skip failed or interrupted speech streams. Keep the existing provider ID, permissions and runtime dependencies.
+- Add repeatable upstream usage hooks, per-type form checks and a loopback smoke test.
+
 ## 0.2.1 — 2026-12-14
 
 - Add the maintainer contact to the manifest and list primary and backup support addresses in both guides.

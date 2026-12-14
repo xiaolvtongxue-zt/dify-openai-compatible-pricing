@@ -6,6 +6,9 @@ from urllib.parse import urlparse
 
 import requests
 
+# OpenAI-Compatible Pricing: local usage hooks added by tools/refresh.py.
+from models import metering
+
 from dify_plugin.entities.model import AIModelEntity, I18nObject, ModelFeature
 from dify_plugin.entities.model.rerank import RerankDocument, RerankResult
 from dify_plugin.entities.model.text_embedding import (
@@ -172,6 +175,7 @@ class OpenAIRerankModel(OAICompatRerankModel):
                     doc for doc in rerank_docs if doc.score >= score_threshold
                 ]
 
+            metering.record_rerank(credentials, result)
             return RerankResult(
                 model=model,
                 docs=rerank_docs,
@@ -306,6 +310,7 @@ class OpenAIRerankModel(OAICompatRerankModel):
                     doc for doc in rerank_docs if doc.score >= score_threshold
                 ]
 
+            metering.record_rerank(credentials, result)
             return MultiModalRerankResult(
                 model=model,
                 docs=rerank_docs,

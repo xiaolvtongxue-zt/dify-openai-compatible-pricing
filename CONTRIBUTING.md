@@ -9,17 +9,19 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt pytest
 python -B -c 'import dify_plugin, pytest; raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider", "tests"]))'
-dify plugin package . -o ../openai_compatible_pricing-0.2.1.difypkg
-python tools/check_package.py ../openai_compatible_pricing-0.2.1.difypkg
+dify plugin package . -o ../openai_compatible_pricing-0.3.0.difypkg
+python tools/check_package.py ../openai_compatible_pricing-0.3.0.difypkg
+python -m zipfile -e ../openai_compatible_pricing-0.3.0.difypkg ../verified-0.3.0
+python tools/smoke.py ../verified-0.3.0
 ```
 
 On Windows, activate the environment with `.\.venv\Scripts\Activate.ps1`. Importing the SDK before pytest ensures that gevent initializes before HTTP clients. The tests use synthetic responses and require no API keys.
 
-Test the packaged provider against a trusted endpoint before publishing. Check an ordinary and a streaming request, a free model and a model with no rates. Inspect token counts and per-direction amounts on the final usage record. Some providers omit streaming usage and require a local estimate.
+Only run the smoke test on a trusted build. It starts the unpacked SDK plugin and a synthetic HTTP endpoint on loopback, queries all five schemas, verifies two native usage records and checks three cost events. For upstream tests, copy only the official tests into a separate folder and pass `--import-mode=importlib` to pytest. Loading the original provider directory on the import path can shadow the files under test.
 
 ## Refresh the official runtime
 
-The original runtime modules are tracked verbatim. Keep local changes in `models/pricing.py`, `models/llm/priced_llm.py` and `tools/pricing_fields.yaml`. The generated provider YAML is also tracked so release packages require no generation step.
+Keep pricing logic in `models/pricing.py`, `models/metering.py`, `models/llm/priced_llm.py` and `models/metered/adapters.py`. The adapters use a three-part module name for SDK exception handling. The refresh script inserts small, checked usage hooks in the upstream embedding, rerank and transcription readers. It copies the remaining runtime files verbatim. It also generates the provider YAML from the official form and `tools/pricing_fields.yaml`. Generated files are tracked so installations require no build step.
 
 1. Download the [official provider](https://marketplace.dify.ai/plugin/langgenius/openai_api_compatible) package. Verify its official signature, review the runtime and dependency changes, then update `tools/upstream.json` with the approved version and archive SHA256.
 2. Run `python tools/refresh.py /path/to/official.difypkg`. Use `--cli` to specify the CLI and `--check` to compare without writing. The script checks identity, signature, digest, key entry points, SDK version and saved-field compatibility.

@@ -3,9 +3,9 @@ label:
   en_US: OpenAI-Compatible Pricing
   zh_Hans: OpenAI 兼容模型计价
 description:
-  en_US: Connect OpenAI-compatible models and set separate RMB prices per million input and output tokens for Dify
-    usage reports.
-  zh_Hans: 接入 OpenAI 兼容模型，按每百万输入和输出 Token 分别设置人民币单价，在 Dify 中记录费用。
+  en_US: Set per-model RMB rates for OpenAI-compatible LLMs, embeddings, reranking, speech recognition and speech
+    synthesis.
+  zh_Hans: 为 OpenAI 兼容的 LLM、向量嵌入、重排序、语音识别和语音合成模型分别设置人民币单价。
 icon_small:
   en_US: icon.svg
 supported_model_types:
@@ -822,12 +822,114 @@ model_credential_schema:
     help:
       en_US: Use 0 for a free direction. Enter the full rate per million without dividing it.
       zh_Hans: 免费的一项填 0。直接填写每百万 Token 的价格，无需换算。
+  - variable: embedding_price_per_1m
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: text-embedding
+    label:
+      en_US: Embedding input price (RMB per million tokens)
+      zh_Hans: 向量输入单价（元/百万 Token）
+    placeholder:
+      en_US: e.g. 0.5
+      zh_Hans: 例如 0.5
+    help:
+      en_US: Prices reported input tokens across batches. Leave blank to preserve endpoint pricing.
+      zh_Hans: 汇总各批次上报的输入 Token 后计费，留空沿用接口返回的价格。
+  - variable: rerank_price_per_1m
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: rerank
+    label:
+      en_US: Rerank input price (RMB per million tokens)
+      zh_Hans: 重排输入单价（元/百万 Token）
+    placeholder:
+      en_US: e.g. 1.2
+      zh_Hans: 例如 1.2
+    help:
+      en_US: Requires token usage from the endpoint. Choose token or request pricing. Costs appear in plugin logs.
+      zh_Hans: 需要接口返回 Token 用量。与按次计价二选一，费用记录在插件日志中。
+  - variable: rerank_request_price_per_1m
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: rerank
+    label:
+      en_US: Rerank request price (RMB per million requests)
+      zh_Hans: 重排请求单价（元/百万次）
+    placeholder:
+      en_US: e.g. 500 for RMB 0.0005 per request
+      zh_Hans: 例如每次 0.0005 元填 500
+    help:
+      en_US: Counts one successful request regardless of document count. Leave both fields blank to disable.
+      zh_Hans: 每次成功请求计一次，与文档数无关。两项留空不计价。
+  - variable: speech_price_per_minute
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: speech2text
+    label:
+      en_US: Transcription price (RMB per audio minute)
+      zh_Hans: 语音识别单价（元/分钟）
+    placeholder:
+      en_US: e.g. 0.06
+      zh_Hans: 例如 0.06
+    help:
+      en_US: Uses reported seconds or WAV duration. Choose time or token pricing. Costs appear in plugin logs.
+      zh_Hans: 按接口返回的秒数或 WAV 时长折算。与按 Token 计价二选一，费用记录在插件日志中。
+  - variable: speech_input_price_per_1m
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: speech2text
+    label:
+      en_US: Transcription input price (RMB per million tokens)
+      zh_Hans: 语音识别输入单价（元/百万 Token）
+    placeholder:
+      en_US: e.g. 6
+      zh_Hans: 例如 6
+    help:
+      en_US: Use both token rates only if the endpoint reports input and output counts.
+      zh_Hans: 仅当接口返回输入和输出 Token 用量时填写两项单价。
+  - variable: speech_output_price_per_1m
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: speech2text
+    label:
+      en_US: Transcription output price (RMB per million tokens)
+      zh_Hans: 语音识别输出单价（元/百万 Token）
+    placeholder:
+      en_US: e.g. 2
+      zh_Hans: 例如 2
+    help:
+      en_US: Enter 0 for a free direction. Leave all rates blank to disable.
+      zh_Hans: 免费的一项填 0，所有单价留空不计价。
+  - variable: tts_price_per_1m_chars
+    type: text-input
+    required: false
+    show_on:
+    - variable: __model_type
+      value: tts
+    label:
+      en_US: Speech synthesis price (RMB per million characters)
+      zh_Hans: 语音合成单价（元/百万字符）
+    placeholder:
+      en_US: e.g. 100
+      zh_Hans: 例如 100
+    help:
+      en_US: Counts input characters once per completed audio stream. Costs appear in plugin logs.
+      zh_Hans: 音频流完整返回后按输入字符数计一次，费用记录在插件日志中。
 extra:
   python:
     provider_source: provider/openai_api_compatible.py
     model_sources:
     - models/llm/priced_llm.py
-    - models/text_embedding/text_embedding.py
-    - models/rerank/rerank.py
-    - models/speech2text/speech2text.py
-    - models/tts/tts.py
+    - models/metered/adapters.py

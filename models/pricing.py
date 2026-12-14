@@ -1,4 +1,4 @@
-"""Convert the two optional per-model rates into the SDK's schema input."""
+"""Parse optional model prices and adapt paired token rates to SDK credentials."""
 
 import re
 from collections.abc import Mapping
@@ -10,24 +10,25 @@ UNIT = "0.000001"
 CURRENCY = "RMB"
 
 
-def _rate(value: object) -> str:
+def optional_rate(value: object) -> Decimal | None:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
     text = str(value).strip()
     if not re.fullmatch(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
-        raise ValueError("Prices must be non-negative decimals in RMB per million tokens.")
+        raise ValueError("Prices must be non-negative decimals in the displayed unit.")
     amount = Decimal(text)
     if amount.adjusted() > 15:
         raise ValueError("Use at most 16 digits before the decimal point.")
-    return format(amount, "f")
+    return amount
 
 
-def rates(credentials: Mapping) -> tuple[str, str] | None:
-    values = [credentials.get(field) for field in (INPUT, OUTPUT)]
-    blank = [v is None or (isinstance(v, str) and not v.strip()) for v in values]
-    if all(blank):
+def rates(credentials: Mapping, fields=(INPUT, OUTPUT)) -> tuple[str, str] | None:
+    a, b = (optional_rate(credentials.get(field)) for field in fields)
+    if a is None and b is None:
         return None
-    if any(blank):
+    if a is None or b is None:
         raise ValueError("Set both prices or leave both blank. Use 0 for a free direction.")
-    return _rate(values[0]), _rate(values[1])
+    return format(a, "f"), format(b, "f")
 
 
 def schema_credentials(credentials: Mapping) -> dict:

@@ -1,4 +1,4 @@
-version: 0.2.1
+version: 0.3.0
 type: plugin
 author: xiaolvtongxue-zt
 name: openai_compatible_pricing
@@ -6,8 +6,8 @@ label:
   en_US: OpenAI-Compatible Pricing
   zh_Hans: OpenAI 兼容模型计价
 description:
-  en_US: Connect OpenAI-compatible models and set separate RMB prices per million input and output tokens for Dify usage reports.
-  zh_Hans: 接入 OpenAI 兼容模型，按每百万输入和输出 Token 分别设置人民币单价，在 Dify 中记录费用。
+  en_US: Set per-model RMB rates for OpenAI-compatible LLMs, embeddings, reranking, speech recognition and speech synthesis.
+  zh_Hans: 为 OpenAI 兼容的 LLM、向量嵌入、重排序、语音识别和语音合成模型分别设置人民币单价。
 icon: icon.svg
 created_at: "2026-12-14T00:00:00Z"
 repo: https://github.com/xiaolvtongxue-zt/dify-openai-compatible-pricing

@@ -15,16 +15,25 @@ UPSTREAM = json.loads((ROOT / "tools/upstream.json").read_bytes())
 PROVIDER = "provider/openai_compatible_pricing.yaml"
 LLM = "models/llm/llm.py"
 ADAPTER = "models/llm/priced_llm.py"
+OTHER_ADAPTERS = "models/metered/adapters.py"
+EMBED = "models/text_embedding/text_embedding.py"
+RERANK = "models/rerank/rerank.py"
+SPEECH = "models/speech2text/speech2text.py"
+TTS = "models/tts/tts.py"
+PRICE_FIELDS = {
+    "llm": ("input_price_per_1m", "output_price_per_1m"),
+    "text-embedding": ("embedding_price_per_1m",),
+    "rerank": ("rerank_price_per_1m", "rerank_request_price_per_1m"),
+    "speech2text": ("speech_price_per_minute", "speech_input_price_per_1m", "speech_output_price_per_1m"),
+    "tts": ("tts_price_per_1m_chars",),
+}
 RUNTIME = {
     "main.py",
     "requirements.txt",
     "provider/openai_api_compatible.py",
     "models/common_openai.py",
     LLM,
-    "models/text_embedding/text_embedding.py",
-    "models/rerank/rerank.py",
-    "models/tts/tts.py",
-    "models/speech2text/speech2text.py",
+    EMBED, RERANK, TTS, SPEECH,
 }
 
 
@@ -35,6 +44,29 @@ def require(ok, reason):
 
 def schema(provider):
     return provider["model_credential_schema"]["credential_form_schemas"]
+
+
+def add_usage_hooks(files):
+    """Observe data discarded by upstream. Fail closed on missing or ambiguous anchors."""
+    def replace(path, old, new):
+        text = files[path].decode()
+        require(text.count(old) == 1, f"Review usage hook in {path}: {old}")
+        files[path] = text.replace(old, new).encode()
+
+    for path in (EMBED, RERANK, SPEECH):
+        replace(path, "import requests\n",
+                "import requests\n\n# OpenAI-Compatible Pricing: local usage hooks added by tools/refresh.py.\n"
+                "from models import metering\n")
+    replace(EMBED, "return response.json()", "return metering.embedding_response(response.json(), credentials)")
+    replace(EMBED, 'usage = response.model_dump().get("usage") or {}',
+            'usage = metering.embedding_response(response.model_dump(), credentials).get("usage") or {}')
+    for result in ("RerankResult", "MultiModalRerankResult"):
+        anchor = f"            return {result}(\n                model=model,\n                docs=rerank_docs,"
+        replace(RERANK, anchor, "            metering.record_rerank(credentials, result)\n" + anchor)
+    replace(SPEECH, 'return response_data["text"]',
+            'text = response_data["text"]\n        metering.record_speech(credentials, response_data, file)\n        return text')
+    for path in (EMBED, RERANK, SPEECH):
+        ast.parse(files[path], filename=path)
 
 
 def contract(provider):
@@ -87,8 +119,10 @@ def compose(path, cli):
 
     manifest = yaml.safe_load((ROOT / "manifest.yaml").read_bytes())
     sources = provider["extra"]["python"]["model_sources"]
-    require(all(s in files for s in sources) and sources.count(LLM) == 1, "Unrecognized runtime sources")
-    sources[sources.index(LLM)] = ADAPTER
+    require(len(sources) == 5 and set(sources) == {LLM, EMBED, RERANK, SPEECH, TTS}, "Review model sources")
+    require(set(provider["supported_model_types"]) == set(PRICE_FIELDS), "Review supported model types")
+    add_usage_hooks(files)
+    sources[:] = [ADAPTER, OTHER_ADAPTERS]
     provider.update(
         provider=manifest["name"],
         description=manifest["description"],
@@ -98,7 +132,7 @@ def compose(path, cli):
     names = {f["variable"] for f in schema(provider)}
     require(
         not names.intersection(
-            {"input_price_per_1m", "output_price_per_1m", "input_price", "output_price", "unit", "currency"}
+            {v for fields in PRICE_FIELDS.values() for v in fields} | {"input_price", "output_price", "unit", "currency"}
         ),
         "Review upstream price fields",
     )

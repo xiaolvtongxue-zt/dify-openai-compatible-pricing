@@ -2,6 +2,9 @@ from typing import IO,Optional
 from urllib.parse import urljoin
 from dify_plugin.errors.model import InvokeBadRequestError
 import requests
+
+# OpenAI-Compatible Pricing: local usage hooks added by tools/refresh.py.
+from models import metering
 from dify_plugin.entities.model import AIModelEntity, FetchFrom, I18nObject, ModelType
 from dify_plugin.interfaces.model.openai_compatible.speech2text import OAICompatSpeech2TextModel
 
@@ -52,7 +55,9 @@ class OpenAISpeech2TextModel(OAICompatSpeech2TextModel):
         if response.status_code != 200:
             raise InvokeBadRequestError(response.text)
         response_data = response.json()
-        return response_data["text"]
+        text = response_data["text"]
+        metering.record_speech(credentials, response_data, file)
+        return text
 
     def get_customizable_model_schema(
         self, model: str, credentials: dict

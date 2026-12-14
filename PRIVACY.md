@@ -10,7 +10,7 @@ The provider forwards the request to the inference service configured by the wor
 
 ## Rates and usage
 
-The Dify SDK uses the two price fields locally to estimate costs for usage reports only. No external price service is called. The plugin returns model output, token counts and calculated cost to Dify. Dify controls storage of model settings, credentials, conversations and usage records.
+The provider estimates costs locally using the configured rates. No external price service is called. LLM and embedding results carry native usage. When rates are enabled, reranking and speech calls can emit INFO logs with model type, billing basis, quantities, currency and estimated cost. Missing counts can produce a status event, including for embedding batches. These events omit request content, model IDs, account identifiers, credentials and URLs. Duration pricing can read WAV metadata from the supplied audio stream. Dify and its operators control storage of settings, conversations, logs and usage records.
 
 ## Storage, logs and control
 
