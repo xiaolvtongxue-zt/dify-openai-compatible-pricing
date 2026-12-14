@@ -9,8 +9,8 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt pytest
 python -B -c 'import dify_plugin, pytest; raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider", "tests"]))'
-dify plugin package . -o ../openai_compatible_pricing-0.2.0.difypkg
-python tools/check_package.py ../openai_compatible_pricing-0.2.0.difypkg
+dify plugin package . -o ../openai_compatible_pricing-0.2.1.difypkg
+python tools/check_package.py ../openai_compatible_pricing-0.2.1.difypkg
 ```
 
 On Windows, activate the environment with `.\.venv\Scripts\Activate.ps1`. Importing the SDK before pytest ensures that gevent initializes before HTTP clients. The tests use synthetic responses and require no API keys.

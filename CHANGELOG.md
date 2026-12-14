@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-14
+
+- Add the maintainer contact to the manifest and list primary and backup support addresses in both guides.
+- Document runtime endpoint selection and declare the upstream speech-to-text fallback domain.
+- Check the maintainer contact during packaging. Model settings, pricing and the signing key are unchanged.
+
 ## 0.2.0 — 2026-12-14
 
 First public release.

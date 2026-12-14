@@ -1,6 +1,7 @@
 """Verify a release archive against the reviewed source. Verify signatures separately with Dify CLI."""
 
 import argparse
+import re
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -32,6 +33,10 @@ def check(path):
         for name in sorted(names):
             require(archive.read(name) == (ROOT / name).read_bytes(), f"File differs from source: {name}")
         meta = yaml.safe_load(archive.read("manifest.yaml"))
+        contact = meta.get("contact") or ""
+        require(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", contact), "Missing or invalid contact email")
+        for guide in ("README.md", "readme/README_zh_Hans.md"):
+            require(f"mailto:{contact}".encode() in archive.read(guide), f"Check contact in {guide}")
         require(meta["privacy"] == "PRIVACY.md" and meta["tags"], "Missing privacy policy or tags")
         require(meta["plugins"] == {"models": [PROVIDER]}, "Invalid entry point")
         provider = yaml.safe_load(archive.read(PROVIDER))

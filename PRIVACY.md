@@ -10,7 +10,7 @@ The provider forwards the request to the inference service configured by the wor
 
 ## Rates and usage
 
-The two price fields are used locally by the Dify SDK. No external price service is called. The plugin returns model output, token counts and calculated cost to Dify. Dify controls storage of model settings, credentials, conversations and usage records. Configured prices are estimates and do not initiate payments.
+The Dify SDK uses the two price fields locally to estimate costs for usage reports only. No external price service is called. The plugin returns model output, token counts and calculated cost to Dify. Dify controls storage of model settings, credentials, conversations and usage records.
 
 ## Storage, logs and control
 

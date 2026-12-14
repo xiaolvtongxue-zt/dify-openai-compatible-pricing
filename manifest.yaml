@@ -1,4 +1,4 @@
-version: 0.2.0
+version: 0.2.1
 type: plugin
 author: xiaolvtongxue-zt
 name: openai_compatible_pricing
@@ -11,9 +11,14 @@ description:
 icon: icon.svg
 created_at: "2026-12-14T00:00:00Z"
 repo: https://github.com/xiaolvtongxue-zt/dify-openai-compatible-pricing
+contact: "2240560729@qq.com"
 privacy: PRIVACY.md
 tags:
   - utilities
+# The base URL is supplied per model. This is the literal endpoint in the upstream speech fallback.
+network:
+  domains:
+    - api.openai.com
 resource:
   memory: 1048576
   permission: {}
