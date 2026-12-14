@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+*.pem
+*.key
+*.difypkg
+dist/
+build/
+.idea/
+.vscode/
+.DS_Store

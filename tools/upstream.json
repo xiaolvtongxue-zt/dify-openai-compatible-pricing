@@ -1,0 +1,6 @@
+{
+  "provider": "langgenius/openai_api_compatible",
+  "version": "0.0.89",
+  "sha256": "16071abd5fd5b639811b97a9554bc89d7f535dade4c85cb720e98a84bad0044f",
+  "sdk": "0.10.2"
+}

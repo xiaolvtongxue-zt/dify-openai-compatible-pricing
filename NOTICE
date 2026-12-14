@@ -1,0 +1,9 @@
+OpenAI-Compatible Pricing 0.2.0
+
+Based on OpenAI-API-compatible 0.0.89 by LangGenius and contributors.
+https://github.com/langgenius/dify-official-plugins/tree/main/models/openai_api_compatible
+
+This independent community distribution adds an LLM pricing adapter, a Responses
+streaming usage correction and price fields. It changes the provider declaration,
+manifest, icon and documentation. The upstream Python runtime files and runtime
+dependency pins are preserved. The upstream and this distribution use Apache-2.0.

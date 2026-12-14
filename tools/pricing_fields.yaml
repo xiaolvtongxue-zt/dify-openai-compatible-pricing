@@ -1,0 +1,30 @@
+- variable: input_price_per_1m
+  type: text-input
+  required: false
+  show_on:
+    - variable: __model_type
+      value: llm
+  label:
+    en_US: Input price (RMB per million tokens)
+    zh_Hans: 输入单价（元/百万 Tokens）
+  placeholder:
+    en_US: e.g. 3 or 0.8
+    zh_Hans: 例如 3 或 0.8
+  help:
+    en_US: Enter both rates as non-negative decimals. Leave both blank to keep costs unset.
+    zh_Hans: 两项单价均填写非负十进制数。两项留空时不设置价格。
+- variable: output_price_per_1m
+  type: text-input
+  required: false
+  show_on:
+    - variable: __model_type
+      value: llm
+  label:
+    en_US: Output price (RMB per million tokens)
+    zh_Hans: 输出单价（元/百万 Tokens）
+  placeholder:
+    en_US: e.g. 12 or 6.4
+    zh_Hans: 例如 12 或 6.4
+  help:
+    en_US: Use 0 for a free direction. Enter the full rate per million without dividing it.
+    zh_Hans: 免费的一项填 0。直接填写每百万 Token 的价格，无需换算。
