@@ -9,15 +9,17 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt pytest
 python -B -c 'import dify_plugin, pytest; raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider", "tests"]))'
-dify plugin package . -o ../openai_compatible_pricing-0.3.0.difypkg
-python tools/check_package.py ../openai_compatible_pricing-0.3.0.difypkg
-python -m zipfile -e ../openai_compatible_pricing-0.3.0.difypkg ../verified-0.3.0
-python tools/smoke.py ../verified-0.3.0
+dify plugin package . -o ../openai_compatible_pricing-0.3.1.difypkg
+python tools/check_package.py ../openai_compatible_pricing-0.3.1.difypkg
+python -m zipfile -e ../openai_compatible_pricing-0.3.1.difypkg ../verified-0.3.1
+python tools/smoke.py ../verified-0.3.1
 ```
 
 On Windows, activate the environment with `.\.venv\Scripts\Activate.ps1`. Importing the SDK before pytest ensures that gevent initializes before HTTP clients. The tests use synthetic responses and require no API keys.
 
-Only run the smoke test on a trusted build. It starts the unpacked SDK plugin and a synthetic HTTP endpoint on loopback, queries all five schemas, verifies two native usage records and checks three cost events. For upstream tests, copy only the official tests into a separate folder and pass `--import-mode=importlib` to pytest. Loading the original provider directory on the import path can shadow the files under test.
+Only run the smoke test on a trusted build. It starts the unpacked SDK plugin and a synthetic HTTP endpoint on loopback, queries all five schemas, verifies two native usage records and checks three cost events. It exercises the real OpenAI client against completed, incomplete, failed and unterminated Responses, and checks a direct Chat answer with thinking enabled. For upstream tests, copy only the official tests into a separate folder and pass `--import-mode=importlib` to pytest. Loading the original provider directory on the import path can shadow the files under test.
+
+The completion and thinking safeguards live in the registered subclass in `models/llm/priced_llm.py`. The upstream parser treats exhaustion as success and infers a missing opening tag from the switch alone. On refresh, check whether these assumptions still hold. Verify that tool calls remain deferred, failure paths have no final price, and explicit reasoning streams without waiting for a second chunk.
 
 ## Refresh the official runtime
 

@@ -111,11 +111,17 @@ def compose(path, cli):
     }
     for name in ("get_customizable_model_schema", "validate_credentials"):
         require(methods.get(name) == ["self", "model", "credentials"], f"Review upstream method {name}")
-    require(
-        methods.get("_handle_responses_stream_response")
-        == ["self", "model", "credentials", "response", "prompt_messages", "tools"],
-        "Review the Responses streaming adapter",
-    )
+    for name in ("_handle_responses_response", "_handle_responses_stream_response"):
+        require(
+            methods.get(name) == ["self", "model", "credentials", "response", "prompt_messages", "tools"],
+            f"Review Responses completion handling in {name}",
+        )
+    require(methods.get("_restore_prefilled_think_stream") == ["stream"], "Review thinking stream adapter")
+    patterns = {
+        node.targets[0].id for node in cls.body
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+    }
+    require({"_FENCE_PATTERN", "_PREFILLED_THINK_END"} <= patterns, "Review thinking delimiter rules")
 
     manifest = yaml.safe_load((ROOT / "manifest.yaml").read_bytes())
     sources = provider["extra"]["python"]["model_sources"]

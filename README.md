@@ -6,9 +6,14 @@ Configure **RMB prices per model** for LLMs, text embeddings, reranking, speech 
 
 ## Install
 
-1. Search for **OpenAI-Compatible Pricing** in [Dify Marketplace](https://marketplace.dify.ai/plugin/xiaolvtongxue-zt/openai_compatible_pricing). Check that the listed version is 0.3.0 or newer for all five model types. For an existing installation, use **Upgrade**. Your LLM rates retain the same field names.
+1. Search for **OpenAI-Compatible Pricing** in [Dify Marketplace](https://marketplace.dify.ai/plugin/xiaolvtongxue-zt/openai_compatible_pricing). For the fixes below, check that the listed version is 0.3.1 or newer. For an existing installation, use **Upgrade**. The provider ID and all rate fields are unchanged.
 2. For offline installation on instances requiring official signatures, download the reviewed package from the Marketplace and select **Local File** in Dify.
 3. Community builds are available from [GitHub Releases](https://github.com/xiaolvtongxue-zt/dify-openai-compatible-pricing/releases). GitHub installation and local uploads of those assets are subject to [third-party signature trust](https://docs.dify.ai/en/develop-plugin/publishing/standards/third-party-signature-verification). Choose the .difypkg asset. Keep verification enabled.
+
+## Upgrading to 0.3.1
+
+- **Responses API gateways must send `response.completed` for streaming requests.** A bare `[DONE]` or end of stream is insufficient. Failed, incomplete, cancelled and unterminated streams raise an error. Text already streamed may be visible, but the plugin withholds tool calls and emits no successful finish or final cost. Non-streaming results with errors or explicit unsuccessful statuses are rejected too. Providers may still bill for partial generations.
+- **Chat Completions** preserves plain answers and JSON when thinking is enabled. The plugin restores a missing opening tag only when it sees a standalone `</think>` outside Markdown code fences. Explicit reasoning streams immediately. If the endpoint returns unmarked text, the first visible output may be delayed until the stream ends.
 
 ## Configure a model
 
@@ -47,7 +52,7 @@ The model configuration determines the destination host at runtime. The setup fo
 
 ## Compatibility and maintenance
 
-This independent community provider extends [OpenAI-API-compatible](https://github.com/langgenius/dify-official-plugins/tree/main/models/openai_api_compatible) 0.0.89. The original provider can remain installed. Its saved credentials and workflow bindings are separate. To migrate from that provider, create a model here, bind the API key in Dify and select the model in the app.
+This independent community provider extends [OpenAI-API-compatible](https://github.com/langgenius/dify-official-plugins/tree/dc32904b3d6b8d88b550465b2b2be2b8503e27f2/models/openai_api_compatible) 0.0.90. The original provider can remain installed. Its saved credentials and workflow bindings are separate. To migrate from that provider, create a model here, bind the API key in Dify and select the model in the app.
 
 The runtime uses Python 3.12 and Dify Plugin SDK 0.10.2. See [maintenance and test instructions](https://github.com/xiaolvtongxue-zt/dify-openai-compatible-pricing/blob/main/CONTRIBUTING.md), [release history](https://github.com/xiaolvtongxue-zt/dify-openai-compatible-pricing/releases) and [Apache 2.0 license](LICENSE).
 

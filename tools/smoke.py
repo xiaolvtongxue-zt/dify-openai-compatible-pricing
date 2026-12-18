@@ -6,6 +6,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -26,9 +27,51 @@ RATES = {
 
 
 class Fixture(BaseHTTPRequestHandler):
+    def send_body(self, content_type, body):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def respond(self, request):
+        status = request["model"]
+        result = {
+            "id": "resp_test", "object": "response", "model": status, "status": status,
+            "created_at": 1, "output": [{"type": "message", "role": "assistant", "id": "msg_test",
+                "content": [{"type": "output_text", "text": "OK", "annotations": []}]}],
+            "usage": {"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100},
+        }
+        if status == "failed":
+            result.update(usage=None, error={"code": "server_error", "message": "synthetic failure"})
+        if status == "incomplete":
+            result["incomplete_details"] = {"reason": "max_output_tokens"}
+        if not request.get("stream"):
+            return self.send_body("application/json", json.dumps(result).encode())
+        events = [
+            {"type": "response.output_text.delta", "sequence_number": 1, "delta": "OK",
+             "item_id": "msg_test", "output_index": 0, "content_index": 0, "logprobs": []},
+            {"type": "response.output_item.done", "sequence_number": 2, "output_index": 1,
+             "item": {"type": "function_call", "name": "sample", "call_id": "call_test", "arguments": "{}"}},
+        ]
+        if status != "absent":
+            events.append({"type": f"response.{status}", "sequence_number": 3, "response": result})
+        data = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+        self.send_body("text/event-stream", data.encode())
+
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         assert b"_price_per_" not in body
+        if self.path == "/v1/responses":
+            return self.respond(json.loads(body))
+        if self.path == "/v1/chat/completions" and json.loads(body).get("stream"):
+            events = [
+                {"choices": [{"delta": {"content": "42"}}]},
+                {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+                {"choices": [], "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100}},
+            ]
+            data = "".join(f"data: {json.dumps(e)}\n\n" for e in events) + "data: [DONE]\n\n"
+            return self.send_body("text/event-stream", data.encode())
         result = {
             "/v1/chat/completions": {
                 "model": "sample",
@@ -40,21 +83,26 @@ class Fixture(BaseHTTPRequestHandler):
             "/v1/audio/transcriptions": {"text": "sample", "usage": {"type": "duration", "seconds": 30}},
             "/v1/audio/speech": b"sample audio",
         }[self.path]
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/mpeg" if isinstance(result, bytes) else "application/json")
-        self.end_headers()
-        self.wfile.write(result if isinstance(result, bytes) else json.dumps(result).encode())
+        if isinstance(result, bytes):
+            self.send_body("audio/mpeg", result)
+        else:
+            self.send_body("application/json", json.dumps(result).encode())
 
 
 def exercise(url, endpoint):
-    def invoke(kind, action, **payload):
-        data = dict(type="model", model_type=kind, model="sample", provider="openai_compatible_pricing",
-                    credentials={"endpoint_url": endpoint, **RATES[kind]}, action=action, user_id="test", **payload)
+    def invoke(kind, action, *, model="sample", options=None, expect_error=False, **payload):
+        data = dict(type="model", model_type=kind, model=model, provider="openai_compatible_pricing",
+                    credentials={"endpoint_url": endpoint, **RATES[kind], **(options or {})},
+                    action=action, user_id="test", **payload)
         req = dict(event="request", session_id=str(uuid.uuid4()), data=data)
         response = requests.post(url + "/invoke", json=req, timeout=15)
         response.raise_for_status()
         events = [json.loads(line)["data"] for line in response.text.splitlines() if line.strip()]
         assert events and events[-1]["type"] == "end", events
+        if expect_error:
+            error = events.pop(-2)
+            assert error["type"] == "error" and error["data"]["error_type"] == "InvokeError", error
+            assert "Responses API" in error["data"]["message"], error
         assert all(e["type"] == "stream" for e in events[:-1]), events
         return [e["data"] for e in events[:-1]]
 
@@ -75,6 +123,27 @@ def exercise(url, endpoint):
     assert b"".join(bytes.fromhex(c["result"]) for c in tts) == b"sample audio"
     print("LLM 0.0035, two embedding batches 0.0012, rerank and speech payloads preserved.")
 
+    common = dict(prompt_messages=[{"role": "user", "content": "Hi"}], tools=None, stop=None)
+    chat = invoke("llm", "invoke_llm", options={"agent_thought_support": "supported"},
+                  model_parameters={"enable_thinking": True}, stream=True, **common)
+    assert "".join(c["delta"]["message"]["content"] or "" for c in chat) == "42"
+    assert [Decimal(c["delta"]["usage"]["total_price"]) for c in chat if c["delta"].get("usage")] == [Decimal("0.0035")]
+    for stream in (True, False):
+        for status in ("completed", "incomplete", "failed", "absent"):
+            if status == "absent" and not stream:
+                continue
+            completed = status == "completed"
+            reply = invoke("llm", "invoke_llm", model=status, options={"api_type": "responses"},
+                           expect_error=not completed, model_parameters={}, stream=stream, **common)
+            deltas = [c["delta"] for c in reply]
+            calls = [t["id"] for d in deltas for t in (d["message"].get("tool_calls") or [])]
+            assert calls == (["call_test"] if completed and stream else [])
+            costs = [Decimal(d["usage"]["total_price"]) for d in deltas if d.get("usage")]
+            assert costs == ([Decimal("0.0035")] if completed else [])
+            if not completed:
+                assert not any(d.get("finish_reason") for d in deltas)
+    print("Plain thinking-enabled chat and seven Responses completion/error cases passed.")
+
 
 def run(directory: Path):
     os.environ["NO_PROXY"] = HOST
@@ -82,15 +151,17 @@ def run(directory: Path):
         sock.bind((HOST, 0))
         port = sock.getsockname()[1]
     url = f"http://{HOST}:{port}"
-    with ThreadingHTTPServer((HOST, 0), Fixture) as server:
+    with ThreadingHTTPServer((HOST, 0), Fixture) as server, tempfile.TemporaryFile() as log:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, INSTALL_METHOD="serverless", SERVERLESS_HOST=HOST, SERVERLESS_PORT=str(port))
         proc = subprocess.Popen([sys.executable, "-B", "-u", "-m", "main"], cwd=directory, env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+                                stdout=log, stderr=subprocess.STDOUT,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             for _ in range(200):
                 if proc.poll() is not None:
-                    raise RuntimeError(proc.stdout.read())
+                    log.seek(0)
+                    raise RuntimeError(log.read().decode(errors="replace"))
                 try:
                     if requests.get(url + "/health", timeout=1).ok:
                         break
@@ -101,8 +172,10 @@ def run(directory: Path):
             exercise(url, f"http://{HOST}:{server.server_port}/v1")
         finally:
             proc.terminate()
-            output, _ = proc.communicate(timeout=10)
+            proc.wait(timeout=10)
             server.shutdown()
+        log.seek(0)
+        output = log.read().decode(errors="replace")
     costs = []
     for line in output.splitlines():
         if line.startswith("{") and "pricing " in line:

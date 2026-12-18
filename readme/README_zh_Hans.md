@@ -6,9 +6,16 @@
 
 ## 安装
 
-在 [Dify 官方市场](https://marketplace.dify.ai/plugin/xiaolvtongxue-zt/openai_compatible_pricing)查找「OpenAI 兼容模型计价」，确认版本达到 0.3.0 后安装或升级。已有 0.2.1 用户可直接升级，原来的 LLM 价格字段和供应商标识保持不变。
+在 [Dify 官方市场](https://marketplace.dify.ai/plugin/xiaolvtongxue-zt/openai_compatible_pricing)查找「OpenAI 兼容模型计价」。如需下列修复，请确认版本达到 0.3.1 后安装或升级。原有供应商标识及各类单价字段保持不变。
 
 需要官方签名的实例可下载市场提供的安装包，选择「本地文件」安装。GitHub Releases 中的 .difypkg 使用社区签名，适用于已经[信任第三方公钥](https://docs.dify.ai/en/develop-plugin/publishing/standards/third-party-signature-verification)的环境。请保留签名校验。
+
+## 升级至 0.3.1
+
+本版采用 OpenAI-API-compatible 0.0.90 的依赖及超时配置，保留 Dify SDK 0.10.2。
+
+- **Responses API** 的流式网关需要发送 `response.completed`。只有 `[DONE]` 或直接断开会报错。失败、未完成、取消或缺少结束事件时，已经输出的部分文本可能仍然可见，插件不会交付工具调用、正常结束标记或最终费用。非流式响应如果明确失败或未完成也会报错。服务商仍可能对部分生成收费，请以实际账单为准。
+- **Chat Completions** 在开启思考后仍可直接输出普通答案或 JSON。只有在代码块外发现独占一行的 `</think>` 时才补起始标签。明确的推理内容即时输出。没有明确标记时，插件可能需要等到流结束才能判断，首字显示会延迟。
 
 ## 配置与核对
 

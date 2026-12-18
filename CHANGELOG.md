@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2026-12-18
+
+- Adopt OpenAI-API-compatible 0.0.90, including the OpenAI client timeout change and updated dependencies. Retain Dify Plugin SDK 0.10.2, the provider ID and all saved pricing fields.
+- **Compatibility change for Responses gateways.** A stream must send `response.completed`. Failed, incomplete, cancelled and unterminated streams now report an error with no final usage or tool calls. Non-streaming responses with an error or an explicit unsuccessful status are also rejected.
+- Preserve direct answers, JSON and fenced examples when thinking is enabled. Restore an omitted opening tag only for a standalone closing line outside code fences. Explicit reasoning streams immediately. Ambiguous untagged output can wait until the stream ends.
+- Add regression tests through the registered provider and an SDK loopback test for completion, billing, tool calls and plain chat output.
+
 ## 0.3.0 — 2026-12-14
 
 - Add optional rates for all four additional model types and retain existing LLM settings.
